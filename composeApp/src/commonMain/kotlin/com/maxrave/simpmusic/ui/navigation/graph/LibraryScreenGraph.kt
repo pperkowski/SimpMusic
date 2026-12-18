@@ -5,7 +5,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.toRoute
+import com.maxrave.simpmusic.expect.ui.RssFeedScreen
 import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDynamicPlaylistDestination
+import com.maxrave.simpmusic.ui.navigation.destination.library.RssFeedDestination
 import com.maxrave.simpmusic.ui.screen.library.LibraryDynamicPlaylistScreen
 
 @ExperimentalMaterial3Api
@@ -19,6 +21,13 @@ fun NavGraphBuilder.libraryScreenGraph(
             innerPadding = innerPadding,
             navController = navController,
             type = data.type,
+        )
+    }
+    screen<RssFeedDestination> { entry ->
+        RssFeedScreen(
+            feedId = entry.toRoute<RssFeedDestination>().feedId,
+            navController = navController,
+            innerPadding = innerPadding,
         )
     }
 }

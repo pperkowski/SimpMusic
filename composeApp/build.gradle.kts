@@ -90,6 +90,8 @@ kotlin {
             implementation(libs.constraintlayout.compose)
 
             api(libs.work.runtime.ktx)
+            // RSS: awaiting the MediaController that starts playback from a notification.
+            implementation(libs.coroutines.guava)
 
             // Runtime
             api(libs.startup.runtime)
@@ -126,6 +128,7 @@ kotlin {
             // Compose
             implementation(libs.compose.material3.adaptive)
             implementation(libs.compose.material.ripple)
+            implementation(libs.compose.reorderable)
 
 
             // Other module

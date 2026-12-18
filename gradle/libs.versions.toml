@@ -5,6 +5,7 @@ version-code = "66"
 
 android = "9.5.3"
 kotlin = "2.5.0"
+composeReorderable = "3.1.0"
 serialization = "2.5.0"
 ksp = "2.3.15"
 compose-bom = "2026.11.01" # Android-only modules. Must not map above what composeMultiplatform maps to (ui 1.13.0 + material3 1.5.0 here, exactly what Compose Multiplatform 1.13.0 maps to) so the Compose Multiplatform versions win; 2026.12.00 would pull ui 1.13.1 over 1.13.0, so wait for Compose Multiplatform 1.13.1
@@ -102,6 +103,7 @@ zxing = "3.5.4"
 camerax = "1.7.0"
 
 [libraries]
+compose-reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "composeReorderable" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
 camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }

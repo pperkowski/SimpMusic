@@ -1,0 +1,66 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-java@v5
+        with:
+          java-version: "21"
+          distribution: "temurin"
+
+      # Builds are manual and rare, so a stored Gradle cache mostly goes stale unused.
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-disabled: true
+
+      # Private-repo runners have 7GB RAM; separate Gradle + Kotlin daemons plus R8 exhaust it and the runner gets killed.
+      - name: Add swap
+        run: |
+          sudo swapoff -a || true
+          sudo fallocate -l 8G /swapfile_ci
+          sudo chmod 600 /swapfile_ci
+          sudo mkswap /swapfile_ci
+          sudo swapon /swapfile_ci
+          free -h
+
+      # No Sentry, Last.fm or Discord secrets here, so the FOSS variant (no Sentry SDK) is built.
+      - name: Build release APK
+        run: |
+          chmod +x gradlew
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          ./gradlew --console=plain --no-parallel \
+            -Dorg.gradle.jvmargs="-Xmx5g -XX:+UseParallelGC -Dfile.encoding=UTF-8" \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            -PisFullBuild=false \
+            :androidApp:assembleRelease -x lint -x lintVitalRelease -x lintVitalAnalyzeRelease
+
+      - name: Sign with fixed debug key (same key every run so updates install)
+        run: |
+          D=androidApp/build/outputs/apk/release
+          APK=$(ls $D/*arm64-v8a*.apk | head -n1)
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)
+          "$BT/zipalign" -f -p 4 "$APK" aligned.apk
+          "$BT/apksigner" sign --ks .github/signing/debug.keystore --ks-pass pass:android --key-pass pass:android \
+            --out ppSimpleMusic-arm64-v8a-release.apk aligned.apk
+          "$BT/apksigner" verify ppSimpleMusic-arm64-v8a-release.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ppSimpleMusic-arm64-v8a-release
+          path: ppSimpleMusic-arm64-v8a-release.apk
+          # Private repo storage quota is small; the APK is only needed to sideload right after the build.
+          retention-days: 7
+          # An APK is already a zip, so recompressing it only costs time.
+          compression-level: 0

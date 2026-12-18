@@ -194,6 +194,20 @@ class LibraryViewModel(
         }
     }
 
+    /** The chips in the order the user dragged them into; chips added since then go at the end. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val chipOrder =
+        dataStoreManager.getString(CHIP_ORDER_KEY).mapLatest { saved ->
+            val ordered = saved?.split(',')?.mapNotNull { LibraryChipType.fromStringValue(it) }.orEmpty().distinct()
+            ordered + (LibraryChipType.entries - ordered.toSet())
+        }
+
+    fun setChipOrder(order: List<LibraryChipType>) {
+        viewModelScope.launch {
+            dataStoreManager.putString(CHIP_ORDER_KEY, order.joinToString(",") { it.toStringValue() })
+        }
+    }
+
     fun setCurrentScreen(chipType: LibraryChipType) {
         screenChosen = true
         _currentScreen.value = chipType
@@ -438,5 +452,6 @@ class LibraryViewModel(
     companion object {
         /** How far back the Wrapped tab offers recaps, counting the current month as the first. */
         private const val MONTHS_OF_RECAP = 12
+        private const val CHIP_ORDER_KEY = "library_chip_order"
     }
 }

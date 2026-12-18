@@ -41,6 +41,10 @@ import org.koin.core.component.get
 import org.koin.core.component.inject
 import org.koin.core.context.loadKoinModules
 import org.koin.core.context.startKoin
+import com.maxrave.simpmusic.radio.radioModule
+import com.maxrave.simpmusic.radio.startRadio
+import com.maxrave.simpmusic.rss.rssModule
+import com.maxrave.simpmusic.rss.startRss
 import org.koin.core.logger.Level
 import org.simpmusic.crashlytics.configCrashlytics
 import org.simpmusic.discord.configDiscord
@@ -78,6 +82,7 @@ class SimpMusicApplication :
                 ),
             )
             loadKoinModules(viewModelModule)
+            loadKoinModules(listOf(rssModule, radioModule))
         }
         // provide custom configuration
         val workConfig =
@@ -88,6 +93,9 @@ class SimpMusicApplication :
 
         // initialize WorkManager
         WorkManager.initialize(this, workConfig)
+        // After WorkManager: RSS schedules its refresh worker as it starts.
+        getKoin().startRss(applicationScope)
+        getKoin().startRadio()
 
         // Initialize and start AutoBackupScheduler
         autoBackupScheduler = AutoBackupScheduler(this, dataStoreManager)

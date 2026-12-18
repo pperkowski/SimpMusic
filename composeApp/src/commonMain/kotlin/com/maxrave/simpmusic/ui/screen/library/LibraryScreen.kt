@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,8 +21,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +42,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -59,6 +61,8 @@ import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.domain.data.model.taste.TasteProfile
 import com.maxrave.domain.utils.LocalResource
 import com.maxrave.logger.Logger
+import com.maxrave.simpmusic.expect.ui.RssFeedsTab
+import com.maxrave.simpmusic.expect.ui.rssFeedsSupported
 import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.expect.ui.DesktopMiniPlayerClearance
 import com.maxrave.simpmusic.expect.ui.VerticalScrollBar
@@ -103,9 +107,12 @@ import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
+import simpmusic.composeapp.generated.resources.radio_rss_tab
 import simpmusic.composeapp.generated.resources.chart
 import simpmusic.composeapp.generated.resources.downloaded_playlists
 import simpmusic.composeapp.generated.resources.favorite_playlists
@@ -183,7 +190,7 @@ fun LibraryScreen(
         viewModel.getRecentlyAdded()
     }
 
-    val chipRowState = rememberScrollState()
+    val chipRowState = rememberLazyListState()
     val currentFilter by viewModel.currentScreen.collectAsStateWithLifecycle()
     // A chip asked for by a deep link (simpmusic://library?tab=…), applied once and cleared.
     val libraryTabRequest by sharedViewModel.libraryTabRequest.collectAsStateWithLifecycle()
@@ -229,6 +236,11 @@ fun LibraryScreen(
 
             LibraryChipType.FAVORITE_PODCAST -> {
                 viewModel.getFavoritePodcasts()
+            }
+
+            // A chip persisted on Android has nothing to show elsewhere.
+            LibraryChipType.RSS_FEEDS -> {
+                if (!rssFeedsSupported) viewModel.setCurrentScreen(LibraryChipType.YOUR_LIBRARY)
             }
 
             LibraryChipType.CHART -> {
@@ -422,6 +434,10 @@ fun LibraryScreen(
                 }
             }
 
+            LibraryChipType.RSS_FEEDS -> {
+                RssFeedsTab(navController, innerPadding.copy(top = topAppBarHeight))
+            }
+
             LibraryChipType.CHART -> {
                 GridLibraryPlaylist(
                     navController,
@@ -525,48 +541,80 @@ fun LibraryScreen(
                 contentColor = MaterialTheme.colorScheme.onBackground,
             )
         }
-        Row(
+        // Long-press a chip and drag it to reorder the row; the order is kept for next time.
+        // Null until the saved order is read: a first frame in the default order would leave the row
+        // scrolled to wherever that frame's first chip ends up.
+        val chipOrder by viewModel.chipOrder.collectAsStateWithLifecycle(initialValue = null)
+        val visibleChips =
+            remember(chipOrder, loggedIn, localTrackingEnabled) {
+                chipOrder.orEmpty().filter { type ->
+                    when (type) {
+                        // Mix for you left this row for a tab of its own.
+                        LibraryChipType.YOUTUBE_MIX_FOR_YOU -> false
+                        LibraryChipType.YOUTUBE_MUSIC_PLAYLIST -> loggedIn
+                        // Nothing to recap without the plays — gated exactly as the YouTube chip above
+                        // is gated on being logged in.
+                        LibraryChipType.WRAPPED -> localTrackingEnabled
+                        LibraryChipType.RSS_FEEDS -> rssFeedsSupported
+                        else -> true
+                    }
+                }
+            }
+        var chips by remember(visibleChips) { mutableStateOf(visibleChips) }
+        // A drag ends with a pointer-up that the chip would otherwise take for a tap.
+        var chipDragged by remember { mutableStateOf(false) }
+        val haptic = LocalHapticFeedback.current
+        val reorderState =
+            rememberReorderableLazyListState(chipRowState) { from, to ->
+                chips = chips.toMutableList().apply { add(to.index, removeAt(from.index)) }
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+            }
+        LazyRow(
+            state = chipRowState,
             modifier =
                 Modifier
                     // A mouse drags the row on Desktop, as Home's chip row does.
                     .mouseDragScroll(chipRowState)
-                    .horizontalScroll(chipRowState)
-                    .padding(horizontal = 15.dp)
                     .padding(bottom = 8.dp)
                     .background(Color.Transparent),
+            contentPadding = PaddingValues(horizontal = 15.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            LibraryChipType.entries.forEach { type ->
-                // Mix for you left this row for a tab of its own.
-                if (type == LibraryChipType.YOUTUBE_MIX_FOR_YOU) {
-                    return@forEach
-                }
-                if (type == LibraryChipType.YOUTUBE_MUSIC_PLAYLIST && !loggedIn) {
-                    return@forEach
-                }
-                // Nothing to recap without the plays — gated exactly as the YouTube chip above
-                // is gated on being logged in.
-                if (type == LibraryChipType.WRAPPED && !localTrackingEnabled) {
-                    return@forEach
-                }
-                Chip(
-                    isAnimated = false,
-                    isSelected = type == currentFilter,
-                    text =
-                        when (type) {
-                            LibraryChipType.YOUR_LIBRARY -> stringResource(Res.string.your_library)
-                            LibraryChipType.YOUTUBE_MUSIC_PLAYLIST -> stringResource(Res.string.your_youtube_playlists)
-                            LibraryChipType.YOUTUBE_MIX_FOR_YOU -> stringResource(Res.string.mix_for_you)
-                            LibraryChipType.LOCAL_PLAYLIST -> stringResource(Res.string.your_playlists)
-                            LibraryChipType.FAVORITE_PLAYLIST -> stringResource(Res.string.favorite_playlists)
-                            LibraryChipType.DOWNLOADED_PLAYLIST -> stringResource(Res.string.downloaded_playlists)
-                            LibraryChipType.FAVORITE_PODCAST -> stringResource(Res.string.favorite_podcasts)
-                            LibraryChipType.CHART -> stringResource(Res.string.simpmusic_charts)
-                            LibraryChipType.WRAPPED -> stringResource(Res.string.wrapped)
-                        },
-                    backdrop = chipBackdrop,
-                ) {
-                    viewModel.setCurrentScreen(type)
+            items(chips, key = { it.toStringValue() }) { type ->
+                ReorderableItem(reorderState, key = type.toStringValue()) { isDragging ->
+                    Box(
+                        Modifier.longPressDraggableHandle(
+                            onDragStarted = {
+                                chipDragged = true
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            },
+                            onDragStopped = {
+                                // Hidden chips keep their place behind the visible ones.
+                                viewModel.setChipOrder(chips + (chipOrder.orEmpty() - chips.toSet()))
+                            },
+                        ),
+                    ) {
+                        Chip(
+                            isAnimated = false,
+                            isSelected = type == currentFilter || isDragging,
+                            text =
+                                when (type) {
+                                    LibraryChipType.YOUR_LIBRARY -> stringResource(Res.string.your_library)
+                                    LibraryChipType.YOUTUBE_MUSIC_PLAYLIST -> stringResource(Res.string.your_youtube_playlists)
+                                    LibraryChipType.YOUTUBE_MIX_FOR_YOU -> stringResource(Res.string.mix_for_you)
+                                    LibraryChipType.LOCAL_PLAYLIST -> stringResource(Res.string.your_playlists)
+                                    LibraryChipType.FAVORITE_PLAYLIST -> stringResource(Res.string.favorite_playlists)
+                                    LibraryChipType.DOWNLOADED_PLAYLIST -> stringResource(Res.string.downloaded_playlists)
+                                    LibraryChipType.FAVORITE_PODCAST -> stringResource(Res.string.favorite_podcasts)
+                                    LibraryChipType.RSS_FEEDS -> stringResource(Res.string.radio_rss_tab)
+                                    LibraryChipType.CHART -> stringResource(Res.string.simpmusic_charts)
+                                    LibraryChipType.WRAPPED -> stringResource(Res.string.wrapped)
+                                },
+                            backdrop = chipBackdrop,
+                        ) {
+                            if (chipDragged) chipDragged = false else viewModel.setCurrentScreen(type)
+                        }
+                    }
                 }
             }
         }

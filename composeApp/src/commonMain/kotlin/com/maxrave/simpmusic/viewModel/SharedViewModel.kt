@@ -34,6 +34,7 @@ import com.maxrave.domain.data.model.promo.Promo
 import com.maxrave.domain.data.model.streams.TimeLine
 import com.maxrave.domain.data.model.update.UpdateData
 import com.maxrave.domain.data.player.GenericCastState
+import com.maxrave.domain.data.player.ExternalMedia
 import com.maxrave.domain.data.player.LiveStreamRegistry
 import com.maxrave.domain.extension.decodeHtmlEntities
 import com.maxrave.domain.extension.isSong
@@ -865,8 +866,9 @@ class SharedViewModel(
                 launch {
                     // A track is only known to be live once its stream has been resolved, so this
                     // follows the registry as well as the track itself.
-                    combine(mediaPlayerHandler.nowPlayingState, LiveStreamRegistry.liveVideoIds) { state, liveVideoIds ->
-                        state.mediaItem.mediaId in liveVideoIds
+                    combine(mediaPlayerHandler.nowPlayingState, LiveStreamRegistry.liveVideoIds) { state, _ ->
+                        // Radio stations are live without ever being in the registry's set.
+                        LiveStreamRegistry.isLive(state.mediaItem.mediaId)
                     }.distinctUntilChanged()
                         .collect { isLive -> _timeline.update { it.copy(isLive = isLive) } }
                 }
@@ -957,6 +959,7 @@ class SharedViewModel(
         duration: Int,
     ) {
         Logger.w(tag, "Start getCanvas: $videoId $duration")
+        if (ExternalMedia.isExternal(videoId)) return
 //        canvasJob?.cancel()
         viewModelScope.launch {
             // Both sources fill the same slot, so they are tried in order rather than raced:
@@ -1641,7 +1644,7 @@ class SharedViewModel(
         songInfoJob?.cancel()
         songInfoJob =
             viewModelScope.launch {
-                if (mediaId != null) {
+                if (mediaId != null && !ExternalMedia.isExternal(mediaId)) {
                     songRepository.getSongInfo(mediaId).collect { song ->
                         _nowPlayingScreenData.update {
                             it.copy(
@@ -2003,6 +2006,8 @@ class SharedViewModel(
         // A live broadcast has nothing to sync lyrics to — the "duration" mpv reports for it is only
         // its seek window — so no provider is asked. Every caller comes through here.
         if (LiveStreamRegistry.isLive(song.videoId)) return
+        // An RSS episode is talk: searching lyrics by its title only finds the wrong song.
+        if (ExternalMedia.isExternal(song.videoId)) return
         // A fetch in flight is not "no lyrics": changing the sources re-fetches the same song, and
         // Add lyrics offered meanwhile could be saved over the lyrics the new sources find.
         _nowPlayingScreenData.update { it.copy(lyricsNotFound = false) }

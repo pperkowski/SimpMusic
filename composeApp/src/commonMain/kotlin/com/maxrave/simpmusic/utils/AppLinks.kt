@@ -28,6 +28,7 @@ fun isAppLinkAvailable(
         appPath == "recognize" -> getPlatform() == Platform.Android || getPlatform() == Platform.iOS
         appPath == "library" && libraryTab == LibraryChipType.WRAPPED -> localTrackingOn
         appPath == "library" && libraryTab == LibraryChipType.YOUTUBE_MUSIC_PLAYLIST -> youTubeLoggedIn
+        appPath == "library" && libraryTab == LibraryChipType.RSS_FEEDS -> getPlatform() == Platform.Android
         else -> true
     }
 
