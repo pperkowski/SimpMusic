@@ -44,6 +44,7 @@ jobs:
             -Dorg.gradle.jvmargs="-Xmx5g -XX:+UseParallelGC -Dfile.encoding=UTF-8" \
             -Pkotlin.compiler.execution.strategy=in-process \
             -PisFullBuild=false \
+            -PskipOfficialBuildCheck=true \
             :androidApp:assembleRelease -x lint -x lintVitalRelease -x lintVitalAnalyzeRelease
 
       - name: Sign with fixed debug key (same key every run so updates install)

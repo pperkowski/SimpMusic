@@ -33,6 +33,12 @@ android {
             libs.versions.version.name
                 .get()
         vectorDrawables.useSupportLibrary = true
+        // Forks that sign with their own key pass -PskipOfficialBuildCheck=true to disable the "Unofficial app" block.
+        buildConfigField(
+            "boolean",
+            "SKIP_OFFICIAL_BUILD_CHECK",
+            (project.findProperty("skipOfficialBuildCheck") == "true").toString(),
+        )
         multiDexEnabled = true
 
         @Suppress("UnstableApiUsage")
