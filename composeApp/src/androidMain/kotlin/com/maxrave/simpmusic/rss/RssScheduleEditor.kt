@@ -88,8 +88,6 @@ fun RssScheduleEditor(
             }
         }
 
-        if (schedule.intervalHours <= 0) return@Column
-
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(Res.string.rss_notify_new), Modifier.weight(1f))
             val context = LocalContext.current
@@ -126,7 +124,8 @@ fun RssScheduleEditor(
             // First window covers weekday evenings, the next weekend daytime: the common split.
             val default =
                 if (schedule.rules.isEmpty()) RssRule(WeekOrder.take(5).toSet(), 17, 23) else RssRule(WeekOrder.drop(5).toSet(), 9, 15)
-            onChange(schedule.copy(rules = schedule.rules + default))
+            // A window does nothing while auto-check is off, so adding one switches it on (hourly).
+            onChange(schedule.copy(intervalHours = schedule.intervalHours.takeIf { it > 0 } ?: 1, rules = schedule.rules + default))
         }) {
             Text(stringResource(Res.string.rss_add_window))
         }
