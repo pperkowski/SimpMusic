@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.import_invalid_file
+import simpmusic.composeapp.generated.resources.import_metrolist_invalid_file
 
 /**
  * Drives an import of a file produced by the SimpMusic web converter.
@@ -49,6 +50,27 @@ class ImportViewModel(
                         return@launch
                     }
                 importRepository.import(json, invalidFileMessage).collect { progress ->
+                    _importState.value = progress
+                }
+            }
+    }
+
+    /** A Metrolist backup is a zip, so it goes to the repository as bytes. */
+    fun importMetrolist(uri: Uri) {
+        importJob?.cancel()
+        importJob =
+            viewModelScope.launch {
+                _importState.value = ImportProgress.Preparing
+                val invalidFileMessage = getString(Res.string.import_metrolist_invalid_file)
+                val bytes =
+                    withContext(Dispatchers.IO) {
+                        runCatching { readPickedFile(uri) }
+                    }.getOrElse { throwable ->
+                        log("importMetrolist: cannot read picked file - ${throwable.message}", LogLevel.WARN)
+                        _importState.value = ImportProgress.Error(invalidFileMessage)
+                        return@launch
+                    }
+                importRepository.importMetrolist(bytes, invalidFileMessage).collect { progress ->
                     _importState.value = progress
                 }
             }

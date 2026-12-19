@@ -955,6 +955,16 @@
     <string name="import_result">Created %1$d playlists and imported %2$d songs.</string>
     <string name="import_result_not_found">%1$d songs were not found on YouTube Music and were left out.</string>
     <string name="import_result_skipped">%1$d entries were skipped because their song was missing from the file.</string>
+    <string name="import_metrolist">Import from Metrolist</string>
+    <string name="import_metrolist_description">Bring in liked songs, followed artists, saved albums, playlists and podcasts from a Metrolist backup</string>
+    <string name="import_metrolist_liked">%1$d liked songs added</string>
+    <string name="import_metrolist_artists">%1$d artists followed</string>
+    <string name="import_metrolist_albums">%1$d albums saved</string>
+    <string name="import_metrolist_playlists">%1$d YouTube playlists saved</string>
+    <string name="import_metrolist_podcasts">%1$d podcasts saved</string>
+    <string name="import_metrolist_local_playlists">%1$d local playlists created</string>
+    <string name="import_metrolist_nothing_new">Everything in this backup is already in your library.</string>
+    <string name="import_metrolist_invalid_file">This is not a Metrolist backup, or it has nothing to import.</string>
     <string name="import_failed">Import failed</string>
     <string name="import_invalid_file">This file is not a valid SimpMusic import file. Convert your library at simpmusic.org first.</string>
     <string name="analytics">Analytics</string>

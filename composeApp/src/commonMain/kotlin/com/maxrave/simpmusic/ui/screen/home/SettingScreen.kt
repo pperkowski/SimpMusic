@@ -394,6 +394,15 @@ import simpmusic.composeapp.generated.resources.http
 import simpmusic.composeapp.generated.resources.import_data
 import simpmusic.composeapp.generated.resources.import_data_intro
 import simpmusic.composeapp.generated.resources.import_failed
+import simpmusic.composeapp.generated.resources.import_metrolist
+import simpmusic.composeapp.generated.resources.import_metrolist_albums
+import simpmusic.composeapp.generated.resources.import_metrolist_artists
+import simpmusic.composeapp.generated.resources.import_metrolist_description
+import simpmusic.composeapp.generated.resources.import_metrolist_liked
+import simpmusic.composeapp.generated.resources.import_metrolist_local_playlists
+import simpmusic.composeapp.generated.resources.import_metrolist_nothing_new
+import simpmusic.composeapp.generated.resources.import_metrolist_playlists
+import simpmusic.composeapp.generated.resources.import_metrolist_podcasts
 import simpmusic.composeapp.generated.resources.import_playlists_from_other_apps
 import simpmusic.composeapp.generated.resources.import_progress_matching
 import simpmusic.composeapp.generated.resources.import_progress_songs
@@ -670,6 +679,14 @@ fun SettingScreen(
         filePickerResult { uri ->
             uri?.let {
                 importViewModel.import(it.toKmpUri())
+            }
+        }
+
+    // Metrolist's backup is a zip with its own extension, so this picker also offers every file type.
+    val metrolistLauncher =
+        filePickerResult { uri ->
+            uri?.let {
+                importViewModel.importMetrolist(it.toKmpUri())
             }
         }
 
@@ -3176,6 +3193,15 @@ fun SettingScreen(
                             }
                         },
                     )
+                    SettingItem(
+                        title = stringResource(Res.string.import_metrolist),
+                        subtitle = stringResource(Res.string.import_metrolist_description),
+                        onClick = {
+                            coroutineScope.launch {
+                                metrolistLauncher.launch()
+                            }
+                        },
+                    )
                 }
             }
             item(key = "about_us") {
@@ -4073,15 +4099,27 @@ private fun ImportProgressDialog(
                     }
 
                     is ImportProgress.Success -> {
-                        Text(
-                            text =
-                                stringResource(
-                                    Res.string.import_result,
-                                    progress.result.playlistsCreated,
-                                    progress.result.songsImported,
-                                ),
-                            style = typo().bodyMedium,
-                        )
+                        val result = progress.result
+                        if (result.fromMetrolist) {
+                            val lines =
+                                listOfNotNull(
+                                    result.likedSongs.takeIf { it > 0 }?.let { stringResource(Res.string.import_metrolist_liked, it) },
+                                    result.followedArtists.takeIf { it > 0 }?.let { stringResource(Res.string.import_metrolist_artists, it) },
+                                    result.savedAlbums.takeIf { it > 0 }?.let { stringResource(Res.string.import_metrolist_albums, it) },
+                                    result.savedPlaylists.takeIf { it > 0 }?.let { stringResource(Res.string.import_metrolist_playlists, it) },
+                                    result.savedPodcasts.takeIf { it > 0 }?.let { stringResource(Res.string.import_metrolist_podcasts, it) },
+                                    result.playlistsCreated.takeIf { it > 0 }?.let { stringResource(Res.string.import_metrolist_local_playlists, it) },
+                                )
+                            if (lines.isEmpty()) {
+                                Text(text = stringResource(Res.string.import_metrolist_nothing_new), style = typo().bodyMedium)
+                            }
+                            lines.forEach { line -> Text(text = line, style = typo().bodyMedium) }
+                        } else {
+                            Text(
+                                text = stringResource(Res.string.import_result, result.playlistsCreated, result.songsImported),
+                                style = typo().bodyMedium,
+                            )
+                        }
                         if (progress.result.notFound > 0) {
                             Spacer(Modifier.height(8.dp))
                             Text(
