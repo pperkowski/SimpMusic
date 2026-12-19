@@ -253,7 +253,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        if (!EasyPermissions.hasPermissions(this, Manifest.permission.POST_NOTIFICATIONS)) {
+        if (ForkConfig.LAUNCH_PROMPTS && !EasyPermissions.hasPermissions(this, Manifest.permission.POST_NOTIFICATIONS)) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 val doNotAsk = getString("notification_permission_do_not_ask")
                 if (doNotAsk != "true") {
@@ -333,7 +333,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkForUpdate() {
-        if (viewModel.shouldCheckForUpdate()) {
+        // The fork does not check upstream's releases at launch; Settings still checks on request.
+        if (ForkConfig.LAUNCH_PROMPTS && viewModel.shouldCheckForUpdate()) {
             viewModel.checkForUpdate()
         }
     }

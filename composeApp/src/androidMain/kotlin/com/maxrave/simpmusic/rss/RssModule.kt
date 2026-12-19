@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.rss
 
+import com.maxrave.simpmusic.ForkConfig
 import com.maxrave.domain.data.player.ExternalMedia
 import com.maxrave.media3.service.callback.CarLibraryExtension
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +24,7 @@ fun Koin.startRss(scope: CoroutineScope) {
     repository.observePlayback(scope)
     scope.launch(Dispatchers.IO) {
         repository.purgeExpiredDownloads()
+        repository.seedDefaultFeeds()
         repository.reschedule()
     }
 }

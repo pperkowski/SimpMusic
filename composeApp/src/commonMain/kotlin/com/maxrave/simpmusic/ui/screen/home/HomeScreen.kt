@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.screen.home
 
+import com.maxrave.simpmusic.ForkConfig
 import com.maxrave.ktorext.getEngine
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -463,7 +464,11 @@ fun HomeScreen(
     }
     LaunchedEffect(openAppTime, shareLyricsPermissions) {
         Logger.w("HomeScreen", "openAppTime: $openAppTime, shareLyricsPermissions: $shareLyricsPermissions")
-        if (openAppTime >= 10 && openAppTime % 10 == 0 && openAppTime <= 50) {
+        if (!ForkConfig.LAUNCH_PROMPTS) {
+            showReviewDialog = false
+            showFootgunsDialog = false
+            showRequestShareLyricsPermissions = false
+        } else if (openAppTime >= 10 && openAppTime % 10 == 0 && openAppTime <= 50) {
             showReviewDialog = true
         } else if ((openAppTime == 1 || openAppTime % 15 == 0) && openAppTime <= 60 && !shareLyricsPermissions) {
             showRequestShareLyricsPermissions = true
@@ -583,13 +588,13 @@ fun HomeScreen(
 
     val otherDialogOpen =
         appDialogOpen || showReviewDialog || showRequestShareLyricsPermissions || showBlogPromoDialog ||
-            showFootgunsDialog || shouldShowLogInAlert
+            showFootgunsDialog || (shouldShowLogInAlert && ForkConfig.LAUNCH_PROMPTS)
     // The launch banner, decided once per launch. It waits for Home to settle on its own dialogs (the
     // open count and the lyrics-sharing flag load just after the first frame) and for the update check
     // started at launch, however long that takes, so an update dialog comes first. Then it takes the
     // first banner this version has not shown yet.
     LaunchedEffect(Unit) {
-        if (promoLaunchDecided) return@LaunchedEffect
+        if (promoLaunchDecided || !ForkConfig.LAUNCH_PROMPTS) return@LaunchedEffect
         // Marked at the start, not the end: leaving Home cancels this for good (by then the user is
         // busy elsewhere), and a value written while Home is being left would not be saved.
         promoLaunchDecided = true
@@ -699,7 +704,7 @@ fun HomeScreen(
         )
     }
 
-    if (shouldShowLogInAlert) {
+    if (shouldShowLogInAlert && ForkConfig.LAUNCH_PROMPTS) {
         var doNotShowAgain by rememberSaveable {
             mutableStateOf(false)
         }

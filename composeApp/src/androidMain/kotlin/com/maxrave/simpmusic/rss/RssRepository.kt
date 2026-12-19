@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.rss
 
+import com.maxrave.simpmusic.ForkConfig
 import android.content.Context
 import androidx.core.content.edit
 import androidx.work.Constraints
@@ -35,6 +36,9 @@ import okhttp3.Request
 import java.security.MessageDigest
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
+
+/** Feeds a new install starts with (RMF FM news). */
+private val DEFAULT_RSS_FEEDS = listOf("https://podcasts.rmffm.pl/podcasts/xml/fakty.xml")
 
 class RssRepository(
     private val context: Context,
@@ -217,6 +221,17 @@ class RssRepository(
             if (newEpisodes.isNotEmpty() && schedule.notify) {
                 RssNotifications.notifyNewEpisodes(context, feed.id, db.feedOnce(feed.id)?.title ?: feed.title, newEpisodes)
             }
+        }
+    }
+
+    /**
+     * Subscribes a new install to [DEFAULT_RSS_FEEDS], each once: a feed the user removes stays removed.
+     * One that cannot be fetched (offline first launch) is tried again on the next launch.
+     */
+    suspend fun seedDefaultFeeds() {
+        val seeded = context.getSharedPreferences("rss_defaults", Context.MODE_PRIVATE)
+        DEFAULT_RSS_FEEDS.filterNot { seeded.getBoolean(it, false) }.forEach { url ->
+            if (subscribe(url).isSuccess) seeded.edit { putBoolean(url, true) }
         }
     }
 
