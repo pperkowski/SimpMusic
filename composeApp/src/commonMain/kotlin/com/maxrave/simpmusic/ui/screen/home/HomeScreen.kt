@@ -146,6 +146,7 @@ import com.maxrave.simpmusic.ui.component.FootgunsStarDialog
 import com.maxrave.simpmusic.ui.component.HelpFeedbackSheet
 import com.maxrave.simpmusic.ui.component.HomeDiscoverSection
 import com.maxrave.simpmusic.ui.component.HomeItem
+import com.maxrave.simpmusic.ui.component.homeSectionTitleStyle
 import com.maxrave.simpmusic.ui.component.HomeItemContentPlaylist
 import com.maxrave.simpmusic.ui.component.HomeShimmer
 import com.maxrave.simpmusic.ui.component.ItemArtistChart
@@ -271,6 +272,9 @@ private val homeMoods =
         Res.string.commute to HOME_PARAMS_COMMUTE,
         Res.string.focus to HOME_PARAMS_FOCUS,
     )
+
+// The page's side margin: 12dp on Android, where Home packs tighter; Desktop keeps 15dp.
+private val homeSidePadding = if (getPlatform() == Platform.Android) 12.dp else 15.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @ExperimentalFoundationApi
@@ -863,7 +867,7 @@ fun HomeScreen(
                                 Column(
                                     modifier =
                                         Modifier
-                                            .padding(horizontal = 15.dp),
+                                            .padding(horizontal = homeSidePadding),
                                 ) {
                                     if (index == 0) {
                                         // The header's own height plus 8dp, so the first section does not
@@ -954,7 +958,7 @@ fun HomeScreen(
                                     Box(
                                         modifier =
                                             Modifier
-                                                .padding(horizontal = 15.dp),
+                                                .padding(horizontal = homeSidePadding),
                                     ) {
                                         HomeItem(
                                             navController = navController,
@@ -970,7 +974,7 @@ fun HomeScreen(
                                     Box(
                                         modifier =
                                             Modifier
-                                                .padding(horizontal = 15.dp),
+                                                .padding(horizontal = homeSidePadding),
                                     ) {
                                         moodMomentAndGenre?.let {
                                             MoodMomentAndGenre(
@@ -985,7 +989,7 @@ fun HomeScreen(
                                 Column(
                                     Modifier
                                         .padding(vertical = 10.dp)
-                                        .padding(horizontal = 15.dp),
+                                        .padding(horizontal = homeSidePadding),
                                     verticalArrangement = Arrangement.SpaceBetween,
                                 ) {
                                     ChartTitle()
@@ -1431,7 +1435,7 @@ fun QuickPicks(
                 )
                 Text(
                     text = stringResource(Res.string.quick_picks),
-                    style = typo().headlineMedium,
+                    style = homeSectionTitleStyle(),
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     modifier =
@@ -1449,10 +1453,10 @@ fun QuickPicks(
         }
         LazyHorizontalGrid(
             rows = GridCells.Fixed(4),
-            // Four 64dp rows; 56dp on Android, where Home packs tighter (QuickPicksItem pads to match).
+            // Four 64dp rows; 48dp on Android, where Home packs tighter (QuickPicksItem pads to match).
             modifier =
                 Modifier
-                    .height(if (compact) 224.dp else 256.dp)
+                    .height(if (compact) 192.dp else 256.dp)
                     .mouseDragScroll(lazyListState, snapperFlingBehavior),
             state = lazyListState,
             flingBehavior = snapperFlingBehavior,

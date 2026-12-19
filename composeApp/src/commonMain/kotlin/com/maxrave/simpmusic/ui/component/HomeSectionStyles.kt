@@ -102,7 +102,8 @@ fun HomeDiscoverSection(
                         .fillMaxWidth()
                         // The gap other shelves get from their cards' own 10dp top padding.
                         .padding(top = 10.dp)
-                        .height(320.dp)
+                        // 256dp on Android, a fifth lower, as Home's other cards are there.
+                        .height(if (getPlatform() == Platform.Android) 256.dp else 320.dp)
                         .mouseDragScroll(state, flingBehavior),
             ) { index ->
                 val song = songs[index]

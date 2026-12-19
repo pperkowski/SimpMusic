@@ -273,7 +273,7 @@ fun HomeSectionHeader(
             }
             Text(
                 text = data.title,
-                style = typo().headlineMedium,
+                style = homeSectionTitleStyle(),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 modifier = Modifier.fillMaxWidth(),
@@ -454,6 +454,15 @@ private fun Content.hoverPlay(viewModel: BaseViewModel): (() -> Unit)? {
 private val compactCards = getPlatform() == Platform.Android
 private val cardSidePadding = if (compactCards) 8.dp else 10.dp
 
+// A Home card's artwork: 128dp on Android, a fifth smaller than Desktop's 160dp, so about three cards
+// show across a phone. Video cards keep 16:9 at the same height.
+internal val homeCardArt = if (compactCards) 128.dp else 160.dp
+private val homeVideoCardWidth = if (compactCards) 227.5.dp else 284.5.dp
+
+/** A Home section title: headlineMedium (20sp), 18sp on Android where Home packs tighter. */
+@Composable
+internal fun homeSectionTitleStyle() = if (compactCards) typo().headlineMedium.copy(fontSize = scaledSp(18)) else typo().headlineMedium
+
 /**
  * The tallest text block under a Home card's artwork — HomeItemSong's: 8dp, two title lines, and the
  * subtitle row (its line plus 6dp, or the 20dp explicit badge) — measured in this device's own text.
@@ -614,7 +623,7 @@ fun NavController.navigateToMoreEndpoint(
 fun HomeItemContentPlaylist(
     onClick: () -> Unit,
     data: HomeContentType,
-    thumbSize: Dp = 160.dp,
+    thumbSize: Dp = homeCardArt,
     forceDark: Boolean = LocalForceDarkText.current,
     // Fill a grid cell instead of the fixed thumbSize, as Metrolist's browse grid does.
     fillMaxWidth: Boolean = false,
@@ -903,8 +912,8 @@ fun QuickPicksItem(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    // 44dp artwork plus this padding is the grid's cell: 64dp, or 56dp on Android.
-                    .padding(horizontal = 10.dp, vertical = if (compactCards) 6.dp else 10.dp),
+                    // 44dp artwork plus this padding is the grid's cell: 64dp, or 40dp + 8dp = 48dp on Android.
+                    .padding(horizontal = 10.dp, vertical = if (compactCards) 4.dp else 10.dp),
         ) {
             AsyncImage(
                 model =
@@ -921,7 +930,7 @@ fun QuickPicksItem(
                 modifier =
                     Modifier
                         .align(Alignment.CenterVertically)
-                        .size(44.dp)
+                        .size(if (compactCards) 40.dp else 44.dp)
                         .clip(
                             ArtworkShape,
                         ),
@@ -929,12 +938,12 @@ fun QuickPicksItem(
             Column(
                 Modifier
                     .padding(
-                        start = 16.dp,
+                        start = if (compactCards) 12.dp else 16.dp,
                     ).align(Alignment.CenterVertically),
                 verticalArrangement = Arrangement.SpaceEvenly,
             ) {
                 // One line + marquee, NOT maxLines = 2: the parent LazyHorizontalGrid uses
-                // GridCells.Fixed(4) over a fixed 256.dp (224.dp on Android), so every cell is exactly 64.dp (56.dp) and a
+                // GridCells.Fixed(4) over a fixed 256.dp (192.dp on Android), so every cell is exactly 64.dp (48.dp) and a
                 // second title line pushes the artist row out of the cell, where the grid clips it.
                 Text(
                     text = data.title,
@@ -1010,7 +1019,7 @@ fun HomeItemSong(
     // Home's hover play button; null leaves the card exactly as it was.
     onPlay: (() -> Unit)? = null,
 ) {
-    val textWidth = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(160.dp)
+    val textWidth = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(homeCardArt)
     val (hoverModifier, hovered) = rememberCardHover(enabled = onPlay != null)
     Box(
         modifier =
@@ -1028,7 +1037,7 @@ fun HomeItemSong(
             modifier =
                 Modifier
                     .padding(start = cardSidePadding, top = 10.dp, end = cardSidePadding, bottom = 6.dp)
-                    .heightIn(min = if (compactCards) 160.dp + cardTextBlockFloor() else 230.dp),
+                    .heightIn(min = if (compactCards) homeCardArt + cardTextBlockFloor() else 230.dp),
         ) {
             val thumb =
                 data.thumbnails.lastOrNull()?.url?.let {
@@ -1054,7 +1063,7 @@ fun HomeItemSong(
                     contentScale = ContentScale.Crop,
                     modifier =
                         Modifier
-                            .then(if (fillMaxWidth) Modifier.fillMaxWidth().aspectRatio(1f) else Modifier.size(160.dp))
+                            .then(if (fillMaxWidth) Modifier.fillMaxWidth().aspectRatio(1f) else Modifier.size(homeCardArt))
                             .clip(
                                 ArtworkShape,
                             ).hoverZoom(hovered),
@@ -1122,7 +1131,7 @@ fun HomeItemVideo(
     onPlay: (() -> Unit)? = null,
 ) {
     val titleColor = if (forceDark) Color.White else MaterialTheme.colorScheme.onSurface
-    val textWidth = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(284.5.dp)
+    val textWidth = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(homeVideoCardWidth)
     val (hoverModifier, hovered) = rememberCardHover(enabled = onPlay != null)
     Box(
         Modifier
@@ -1139,7 +1148,7 @@ fun HomeItemVideo(
             modifier =
                 Modifier
                     .padding(start = cardSidePadding, top = 10.dp, end = cardSidePadding, bottom = 6.dp)
-                    .heightIn(min = if (compactCards) 160.dp + cardTextBlockFloor() else 230.dp),
+                    .heightIn(min = if (compactCards) homeCardArt + cardTextBlockFloor() else 230.dp),
         ) {
             val thumb = data.thumbnails.lastOrNull()?.url
             Box(Modifier.align(Alignment.CenterHorizontally)) {
@@ -1158,7 +1167,7 @@ fun HomeItemVideo(
                     contentScale = ContentScale.Crop,
                     modifier =
                         Modifier
-                            .then(if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.height(160.dp))
+                            .then(if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.height(homeCardArt))
                             .aspectRatio(16f / 9f)
                             .clip(
                                 ArtworkShape,
@@ -1243,7 +1252,7 @@ fun HomeItemArtist(
     fillMaxWidth: Boolean = false,
 ) {
     val titleColor = if (forceDark) Color.White else MaterialTheme.colorScheme.onSurface
-    val textWidth = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(160.dp)
+    val textWidth = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(homeCardArt)
     Box(
         Modifier
             .fillMaxSize()
@@ -1257,7 +1266,7 @@ fun HomeItemArtist(
             modifier =
                 Modifier
                     .padding(start = cardSidePadding, top = 10.dp, end = cardSidePadding, bottom = 6.dp)
-                    .heightIn(min = if (compactCards) 160.dp + cardTextBlockFloor() else 230.dp),
+                    .heightIn(min = if (compactCards) homeCardArt + cardTextBlockFloor() else 230.dp),
         ) {
             val thumb = data.thumbnails.lastOrNull()?.url
             AsyncImage(
@@ -1276,7 +1285,7 @@ fun HomeItemArtist(
                 modifier =
                     Modifier
                         .align(Alignment.CenterHorizontally)
-                        .then(if (fillMaxWidth) Modifier.fillMaxWidth().aspectRatio(1f) else Modifier.size(160.dp))
+                        .then(if (fillMaxWidth) Modifier.fillMaxWidth().aspectRatio(1f) else Modifier.size(homeCardArt))
                         .clip(
                             CircleShape,
                         ),
